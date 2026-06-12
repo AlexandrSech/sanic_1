@@ -1,0 +1,63 @@
+version: "3"
+
+services:
+  mysanic:
+    image: my-sanic-image
+    env_file: ".env"
+    ports:
+      - "8000:8000"
+    restart: always
+    environment:
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_HOST=db
+      - APP_SECRET=${APP_SECRET}
+    entrypoint: /sanic/entrypoint.sh
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    command: python server.py docker
+
+  mynginx:
+    image: nginx:1.13.6-alpine
+    ports:
+      - "80:80"
+    depends_on:
+      - mysanic
+    volumes:
+      - ./mysanic.conf:/etc/nginx/conf.d/mysanic.conf
+    restart: always
+    networks:
+      - app-network
+
+  db:
+    image: postgres:16-alpine
+    env_file: ".env"
+    restart: always
+    user: postgres
+    environment:
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=${DB_NAME}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
+
+networks:
+  app-network:
+    driver: bridge

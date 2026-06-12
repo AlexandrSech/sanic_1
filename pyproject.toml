@@ -1,0 +1,10 @@
+[project]
+name = "alembic-1"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "sqlalchemy>=2.0.50",
+]
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
